@@ -1,3 +1,4 @@
+import { track } from "../lib/pixel";
 import {
   ArrowLeft, ArrowRight, EyeOff, FileAudio, FileText, FileVideo, Heart, ImageIcon, Lock, Mic, PhoneCall, ShieldCheck, Square, Trash2, UploadCloud,
 } from "lucide-react";
@@ -143,6 +144,7 @@ export default function Report() {
     const out = await addReport(fields, evidence.map((ev) => ({ ev, file: blobs.current.get(ev.id) })));
     setSaving(false);
     if (!out.id) return setErr(out.error || "We couldn't save your report. Please try again.");
+    track("Lead", { content_category: "report" });
     navigate(`/report/sent/${out.id}${out.error ? `?warn=${encodeURIComponent(out.error)}` : ""}`);
   };
 

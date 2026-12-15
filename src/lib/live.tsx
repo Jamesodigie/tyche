@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import type { Account, Bid, Booking, CommunityMember, Evidence, Lawyer, Message, Payment, Report, SupportMessage } from "./data";
 import { COMMUNITY_REF_KEY, EMAIL_NEEDS_OTHER, REF_KEY, NEEDS_CODE, StoreCtx, findIn, slugify, type AdminData, type LawyerPayout, type Ctx, type LawyerInput, type User } from "./store";
 import { squareJpeg } from "./image";
+import { track } from "./pixel";
 import { supabase } from "./supabase";
 import { usePush } from "./usePush";
 
@@ -498,6 +499,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
         let { data, error } = await sb.auth.verifyOtp({ email: email.trim(), token, type: "email" });
         if (error) ({ data, error } = await sb.auth.verifyOtp({ email: email.trim(), token, type: "signup" }));
         if (error) return friendly(error.message);
+        track("CompleteRegistration");
         if (data.session) {
           await loadUser(data.session);
           sendEmailsNow(data.session.access_token); // founder welcome goes out straight away
@@ -685,6 +687,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       book: async (i) => {
         try {
           const out = await api<{ bookingId: string; payUrl?: string }>("book", { method: "POST", body: i });
+          track(out.payUrl ? "InitiateCheckout" : "Schedule", { content_category: i.kind });
           if (!out.payUrl && uidRef.current) await loadActivity(uidRef.current, myLawyer);
           return out;
         } catch (e) {
@@ -694,6 +697,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       joinCommunity: async (i) => {
         try {
           const out = await api<{ payUrl?: string; active?: boolean; reference?: string }>("community", { method: "POST", body: i });
+          if (out.payUrl) track("InitiateCheckout", { content_category: "community" });
           if (out.reference) try { localStorage.setItem(COMMUNITY_REF_KEY, out.reference); } catch { /* private mode */ }
           return out.payUrl ? { payUrl: out.payUrl } : { done: !!out.active };
         } catch (e) {

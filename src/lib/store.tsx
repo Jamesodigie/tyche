@@ -54,6 +54,7 @@ export type VerifyResult = {
   status?: "success" | "pending" | "failed";
   bookingId?: string;
   inviteUrl?: string | null;
+  amount?: number;
   message?: string;
   error?: string;
 };

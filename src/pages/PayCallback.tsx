@@ -1,4 +1,5 @@
 import { CalendarCheck2, HeartHandshake, Hourglass, MessageCircle, XCircle } from "lucide-react";
+import { track } from "../lib/pixel";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Blobs, Button } from "../components/ui";
@@ -28,6 +29,12 @@ export default function PayCallback() {
       }
       if (out.error && !user) out.error = "Please sign in with the account you paid with to finish.";
       if (out.status === "success" && out.purpose === "community") try { localStorage.setItem(COMMUNITY_REF_KEY, ref); } catch { /* ignore */ }
+      if (out.status === "success") {
+        // Count each payment once per device, even if this page is refreshed.
+        try {
+          if (!sessionStorage.getItem(`pixel:${ref}`)) { sessionStorage.setItem(`pixel:${ref}`, "1"); track("Purchase", { currency: "NGN", value: Number(out.amount) || 0, content_category: out.purpose || "payment" }); }
+        } catch { track("Purchase", { currency: "NGN", value: Number(out.amount) || 0, content_category: out.purpose || "payment" }); }
+      }
       setRes(out);
       if (out.status === "success" && out.purpose === "booking" && out.bookingId) {
         setTimeout(() => alive && navigate(`/messages/${out.bookingId}`, { replace: true }), 1800);

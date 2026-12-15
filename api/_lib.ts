@@ -176,8 +176,8 @@ async function checkoutState(checkoutId: string) {
 }
 
 export type FulfilResult =
-  | { purpose: "booking"; status: "success"; bookingId: string }
-  | { purpose: "community"; status: "success"; inviteUrl: string | null }
+  | { purpose: "booking"; status: "success"; bookingId: string; amount?: number }
+  | { purpose: "community"; status: "success"; inviteUrl: string | null; amount?: number }
   | { purpose: "booking" | "community"; status: "pending" | "failed"; message: string };
 
 /**
@@ -214,8 +214,8 @@ export async function fulfil(ref: string): Promise<FulfilResult> {
     if (claimed && claimed.length) await applyEffects(pay);
   }
 
-  if (pay.purpose === "booking") return { purpose: "booking", status: "success", bookingId: pay.booking_id };
-  return { purpose: "community", status: "success", inviteUrl: communityInvite() };
+  if (pay.purpose === "booking") return { purpose: "booking", status: "success", bookingId: pay.booking_id, amount: pay.amount };
+  return { purpose: "community", status: "success", inviteUrl: communityInvite(), amount: pay.amount };
 }
 
 async function applyEffects(pay: { purpose: string; reference: string; booking_id: string | null; user_id: string | null; lawyer_share?: number; raw?: unknown }) {

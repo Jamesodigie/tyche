@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Analytics } from "@vercel/analytics/react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+import { loadPixel, track } from "../lib/pixel";
 
 /**
  * Optional analytics only run after the visitor says yes (NDPA: consent for non-essential tracking).
@@ -29,6 +30,10 @@ export const openPrivacyChoices = () => window.dispatchEvent(new CustomEvent(EVT
 export function PrivacyChoices() {
   const [choice, setChoice] = useState<Choice>(read);
   const [open, setOpen] = useState(() => read() === null);
+  const { pathname } = useLocation();
+  // Meta Pixel: load on consent, then count each screen change (the site is a single page).
+  useEffect(() => { if (choice === "yes") loadPixel(); }, [choice]);
+  useEffect(() => { if (choice === "yes") track("PageView"); }, [pathname, choice]);
   useEffect(() => {
     const on = (e: Event) => {
       const d = (e as CustomEvent).detail;
@@ -49,7 +54,7 @@ export function PrivacyChoices() {
         >
           <p className="font-semibold">Can we count visits?</p>
           <p className="mt-1 text-plum-600">
-            We'd like to use simple, anonymous visit counts (no recordings of your screen, no ads) to improve Tyche. It's off unless you say yes.{" "}
+            We'd like to count visits and see which of our ads bring people here (Vercel and Meta Pixel). No screen recordings, and never your reports or messages. It's off unless you say yes.{" "}
             <Link to="/privacy" className="font-semibold text-plum-700 underline">Privacy Policy</Link>
           </p>
           <div className="mt-3 flex gap-2">
